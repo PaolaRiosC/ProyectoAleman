@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leo kauft ein – Ein Deutsch-Spiel (A1)</title>
+<style>
+  :root{
+    --bg:#fbf6ee; --card:#ffffff; --ink:#2b2622; --muted:#7a6f66;
+    --accent:#e07a3f; --accent-d:#b85a24; --green:#3f8f5a; --green-l:#e6f4ea;
+    --red:#c8443a; --red-l:#fbe9e7; --line:#eadfce; --paper:#fffbe6; --blue:#3b6ea8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       background:var(--bg);color:var(--ink);line-height:1.45}
+  button{font:inherit;cursor:pointer}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;
+       padding:12px 18px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .brand{font-weight:800;font-size:1.15rem}
+  .hud{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .pill{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.9rem}
+  .toggle{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.9rem}
+  .toggle.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .progress{height:6px;background:var(--line)}
+  .progress > div{height:100%;background:var(--accent);width:0;transition:width .4s}
+  main{max-width:1080px;margin:0 auto;padding:18px}
+
+  /* Start / Ende */
+  .hero{max-width:680px;margin:30px auto;text-align:center}
+  .hero h1{font-size:2.4rem;margin:.2em 0}
+  .hero .sub{color:var(--muted);margin-bottom:24px}
+  .big-emoji{font-size:4rem}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;text-align:left}
+  .card h3{margin:.2em 0 .6em}
+  .card ul{margin:0;padding-left:1.2em}
+  .card li{margin:.35em 0}
+  .btn{background:var(--accent);color:#fff;border:none;border-radius:12px;padding:12px 22px;font-weight:700;font-size:1.05rem}
+  .btn:hover{background:var(--accent-d)}
+  .btn.ghost{background:transparent;color:var(--accent-d);border:2px solid var(--accent)}
+  .credit{color:var(--muted);font-size:.85rem;margin-top:22px}
+  .stars{font-size:2.6rem;letter-spacing:6px}
+
+  /* Spiel-Layout */
+  .game{display:grid;grid-template-columns:1fr 320px;gap:18px;align-items:start}
+  @media (max-width:820px){ .game{grid-template-columns:1fr} .side{order:-1} }
+  .scene-title{font-weight:800;font-size:1.25rem;margin:0 0 12px}
+  .scene-title small{font-weight:400;color:var(--muted);font-size:.9rem}
+  .stage{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+
+  .msg{display:flex;gap:10px;margin:12px 0;align-items:flex-end}
+  .msg.right{flex-direction:row-reverse}
+  .av{font-size:2rem;line-height:1;width:44px;height:44px;display:flex;align-items:center;justify-content:center;
+      background:var(--bg);border-radius:50%;flex:none}
+  .bub{max-width:78%;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:10px 14px}
+  .msg.right .bub{background:#eef4fb;border-color:#d4e2f2}
+  .name{font-size:.78rem;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .spk{border:none;background:transparent;padding:0 2px;font-size:1rem}
+  .de{font-size:1.05rem}
+  .es{display:none;color:var(--blue);font-size:.9rem;margin-top:3px;font-style:italic}
+  body.show-es .es{display:block}
+  .hidden-text{display:none}
+  .reveal{margin-top:6px;border:1px dashed var(--muted);background:transparent;border-radius:8px;padding:3px 10px;font-size:.85rem;color:var(--muted)}
+  .listen-badge{display:inline-block;background:#fff3cd;border:1px solid #f0d98a;border-radius:6px;padding:1px 8px;font-size:.78rem;margin-bottom:4px}
+
+  .tip{background:var(--paper);border:1px solid #efe2a8;border-radius:12px;padding:10px 14px;margin:12px 0;font-size:.95rem}
+  .task{border-top:2px dashed var(--line);margin-top:16px;padding-top:14px}
+  .q{font-weight:700;margin-bottom:10px}
+  .q .es{font-weight:400}
+  .opts{display:grid;gap:8px}
+  .opt{text-align:left;background:#fff;border:2px solid var(--line);border-radius:12px;padding:11px 14px;font-size:1rem}
+  .opt:hover:not(:disabled){border-color:var(--accent)}
+  .opt.wrong{border-color:var(--red);background:var(--red-l);color:#8a2a22;text-decoration:line-through}
+  .opt.right{border-color:var(--green);background:var(--green-l)}
+  .opt:disabled{cursor:default}
+  .fill{font-size:1.1rem;display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#eef4fb;border:1px solid #d4e2f2;
+        border-radius:14px;padding:12px 14px}
+  .fill input{font:inherit;font-size:1.05rem;border:none;border-bottom:3px solid var(--accent);background:#fff;
+        border-radius:6px 6px 0 0;padding:4px 8px;min-width:120px;width:160px;outline:none}
+  .fill input:focus{border-bottom-color:var(--blue)}
+  .filled{font-weight:800;color:var(--green);border-bottom:3px solid var(--green);padding:0 4px}
+  .filled.sol{color:var(--red);border-bottom-color:var(--red)}
+  .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+  .fb{border-radius:12px;padding:10px 14px;margin-top:12px;font-size:.95rem}
+  .fb.ok{background:var(--green-l);border:1px solid #bfe1c9}
+  .fb.bad{background:var(--red-l);border:1px solid #f1c6c1}
+  .fb.note{background:var(--paper);border:1px solid #efe2a8}
+  .fb b.t{display:block;margin-bottom:3px}
+  .next{margin-top:14px}
+
+  /* Seitenleiste */
+  .side{display:grid;gap:14px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+  .panel h4{margin:0 0 10px;font-size:1rem}
+  .panel h4 small{font-weight:400;color:var(--muted)}
+  .shelf{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#a9764a;padding:8px;border-radius:10px}
+  .slot{background:#f3e5d3;border-radius:8px;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+        font-size:1.6rem;border-bottom:4px solid #7d5432}
+  .slot span{font-size:.68rem;color:#5a4330;font-weight:600}
+  .slot.empty{background:#ecdcc6;opacity:.65;font-size:.9rem;color:#9b8268}
+  .note{background:var(--paper);border:1px solid #efe2a8;border-radius:10px;padding:10px 12px;
+        background-image:repeating-linear-gradient(transparent,transparent 25px,#efe2a8 26px);min-height:80px}
+  .note ul{list-style:none;margin:0;padding:0}
+  .note li{line-height:26px;font-family:"Segoe Print","Comic Sans MS","Bradley Hand",cursive}
+  .note li.done{color:var(--green)}
+  .note li.done .lbl{text-decoration:line-through}
+  .empty-txt{color:var(--muted);font-size:.85rem;font-style:italic}
+  .basket{display:flex;flex-wrap:wrap;gap:6px}
+  .item{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px 8px;font-size:.85rem}
+  .wallet{font-weight:800;font-size:1.2rem}
+  .pop{animation:pop .35s ease}
+  @keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">🛒 Leo kauft ein</div>
+  <div class="hud">
+    <span class="pill" id="score">⭐ 0 Punkte</span>
+    <button class="toggle on" id="audioBtn" title="Leer automáticamente los diálogos">🔊 Auto-Audio</button>
+    <button class="toggle" id="esBtn" title="Traducción al español">🇪🇸 Übersetzung</button>
+  </div>
+</header>
+<div class="progress"><div id="bar"></div></div>
+<main id="app"></main>
+
+<script>
+/* ===================== Figuren und Orte ===================== */
+const WHO = {
+  mama: { name: "Mama", av: "👩", side: "left" },
+  leo:  { name: "Leo", av: "👦", side: "right" },
+  verk: { name: "Verkäuferin", av: "👩‍💼", side: "left" }
+};
+const SCENES = {
+  kitchen: { de: "🏠 In der Küche", es: "En la cocina" },
+  shop:    { de: "🏪 Im Laden", es: "En la tienda" },
+  home:    { de: "🏠 Wieder zu Hause", es: "De nuevo en casa" }
+};
+const PANTRY = [
+  { i: "🍝", l: "Nudeln" }, { i: "🍚", l: "Reis" }, { i: "☕", l: "Kaffee" }, { i: "🧀", l: "Käse" },
+  { i: "🥚", l: "Ei" }, { i: "🥚", l: "Ei" }, null, null,
+  null, null, null, null
+];
+
+/* ===================== Die Geschichte ===================== */
+const STEPS = [
+  /* ---------- KÜCHE ---------- */
+  { scene: "kitchen",
+    lines: [
+      { who: "mama", de: "Leo, komm mal bitte! Heute kochen wir Nudeln mit Tomatensoße.", es: "Leo, ven por favor. Hoy cocinamos pasta con salsa de tomate." },
+      { who: "mama", de: "Aber ich habe keine Zeit. Gehst du einkaufen?", es: "Pero no tengo tiempo. ¿Vas tú a hacer las compras?" }
+    ],
+    task: { type: "mc", who: "leo", q: { de: "Was antwortet Leo?", es: "¿Qué responde Leo?" },
+      options: [ { t: "Ja, gern, Mama!", ok: true }, { t: "Ja, ich gern gehe einkaufen." }, { t: "Ja, gern mache ich gehen." } ],
+      hint: "Busca la respuesta corta y natural. Recuerda: el verbo va en la posición 2.",
+      explain: "<b>gern</b> = con gusto. En <i>Ich gern gehe…</i> el verbo no está en la posición 2 (lo correcto es <i>Ich gehe gern einkaufen</i>). La tercera opción tiene dos verbos conjugados." } },
+
+  { scene: "kitchen",
+    lines: [ { who: "mama", de: "Super, danke! Schau bitte zuerst in den Vorratsschrank: Was haben wir und was brauchen wir?", es: "¡Súper, gracias! Primero mira en la alacena: ¿qué tenemos y qué necesitamos?" } ],
+    tip: "👉 Mira la <b>alacena (der Vorratsschrank)</b>. Lo que no está ahí, hay que comprarlo." },
+
+  { scene: "kitchen",
+    lines: [ { who: "mama", de: "Haben wir Nudeln?", es: "¿Tenemos pasta?" } ],
+    task: { type: "fill", who: "leo", q: { de: "Schau in den Schrank und ergänze:", es: "Mira la alacena y completa:" },
+      before: "Ja, wir", after: "Nudeln.", answers: ["haben"],
+      hint: "Es el verbo <b>haben</b> conjugado con <b>wir</b>.",
+      explain: "<b>haben</b> con <b>wir</b> → <b>wir haben</b> (terminación <b>-en</b>)." } },
+
+  { scene: "kitchen",
+    lines: [ { who: "mama", de: "Und Milch?", es: "¿Y leche?" } ],
+    task: { type: "fill", who: "leo", q: { de: "Gibt es Milch im Schrank? Ergänze:", es: "¿Hay leche en la alacena? Completa:" },
+      before: "Nein, wir haben", after: "Milch.", answers: ["keine"],
+      hint: "<b>die Milch</b> es femenino. ¿Qué forma de <b>kein</b> corresponde?",
+      explain: "<b>die Milch</b> es femenino → <b>keine</b>. Usamos <b>kein-</b> porque negamos un sustantivo sin artículo." } },
+
+  { scene: "kitchen",
+    lines: [ { who: "mama", de: "Haben wir Brot?", es: "¿Tenemos pan?" } ],
+    task: { type: "mc", who: "leo", q: { de: "Was sagt Leo?", es: "¿Qué dice Leo?" },
+      options: [ { t: "Nein, wir haben kein Brot.", ok: true }, { t: "Nein, wir haben keine Brot." }, { t: "Nein, wir haben nicht Brot." } ],
+      hint: "<b>das Brot</b> es neutro.",
+      explain: "<b>das Brot</b> es neutro → <b>kein Brot</b>. <b>nicht</b> no sirve para negar un sustantivo sin artículo." } },
+
+  { scene: "kitchen",
+    lines: [ { who: "mama", de: "Und Apfelsaft? Papa trinkt gern Apfelsaft.", es: "¿Y jugo de manzana? A papá le gusta tomar jugo de manzana." } ],
+    task: { type: "fill", who: "leo", q: { de: "Ergänze:", es: "Completa:" },
+      before: "Nein, wir haben", after: "Apfelsaft.", answers: ["keinen"],
+      hint: "<b>der Saft</b> es masculino y es el complemento directo de <b>haben</b> (acusativo).",
+      explain: "<b>der Apfelsaft</b> es masculino. Después de <b>haben</b> va acusativo: <b>kein → keinen</b>. Las palabras compuestas toman el género de la última parte: <i>der Apfel + der Saft = der Apfelsaft</i>." } },
+
+  { scene: "kitchen",
+    lines: [ { who: "mama", de: "Wie viele Eier haben wir?", es: "¿Cuántos huevos tenemos?" } ],
+    task: { type: "mc", who: "leo", q: { de: "Zähl die Eier im Schrank!", es: "¡Cuenta los huevos de la alacena!" },
+      options: [ { t: "Wir haben zwei Eier.", ok: true }, { t: "Wir haben zwei Ei." }, { t: "Wir haben zwei Eis." } ],
+      hint: "Fíjate en el plural de <b>das Ei</b>.",
+      explain: "Plural de <b>das Ei</b> → <b>die Eier</b>. ¡Cuidado! <b>das Eis</b> significa <i>helado</i>." } },
+
+  { scene: "kitchen",
+    lines: [
+      { who: "mama", de: "Zwei Eier sind genug. Wir brauchen also Milch, Brot, Apfelsaft, Äpfel und Wasser. Und für die Soße brauchen wir Tomaten.", es: "Dos huevos son suficientes. Entonces necesitamos leche, pan, jugo de manzana, manzanas y agua. Y para la salsa necesitamos tomates." },
+      { who: "mama", de: "Schreib bitte eine Einkaufsliste!", es: "¡Escribe una lista de compras, por favor!" }
+    ],
+    task: { type: "fill", who: "leo", q: { de: "Leo wiederholt:", es: "Leo repite:" },
+      before: "Okay! Wir", after: "Milch, Brot, Äpfel …", answers: ["brauchen"],
+      hint: "<b>brauchen</b> = necesitar. Conjúgalo con <b>wir</b>.",
+      explain: "<b>wir brauchen</b>. Después de <b>brauchen</b> va el acusativo, igual que con <b>haben</b>." } },
+
+  { scene: "kitchen",
+    lines: [ { who: "mama", de: "Wie viel Milch brauchen wir? Hmm … einen Liter.", es: "¿Cuánta leche necesitamos? Mmm… un litro." } ],
+    task: { type: "mc", who: "leo", q: { de: "Leo schreibt auf die Liste:", es: "Leo escribe en la lista:" },
+      options: [ { t: "Wir brauchen einen Liter Milch.", ok: true }, { t: "Wir brauchen ein Liter von Milch." }, { t: "Wir brauchen einen Liter von Milch." } ],
+      hint: "<b>der Liter</b> es masculino… ¿y hace falta <i>von</i>?",
+      explain: "<b>der Liter</b> es masculino y está en acusativo → <b>einen Liter</b>. ¡En alemán no hay <b>von</b> entre la cantidad y el producto!" },
+    effect: { list: { key: "milch", icon: "🥛", label: "1 Liter Milch" } } },
+
+  { scene: "kitchen",
+    lines: [ { who: "mama", de: "Dann Äpfel – ein Kilo.", es: "Luego manzanas: un kilo." } ],
+    task: { type: "fill", who: "leo", q: { de: "Ergänze:", es: "Completa:" },
+      before: "Wir brauchen", after: "Kilo Äpfel.", answers: ["ein"],
+      hint: "<b>das Kilo</b> es neutro.",
+      explain: "<b>das Kilo</b> es neutro → en acusativo no cambia: <b>ein Kilo</b>. Y sin <i>von</i>: <b>ein Kilo Äpfel</b>." },
+    effect: { list: { key: "apfel", icon: "🍎", label: "1 Kilo Äpfel" } } },
+
+  { scene: "kitchen",
+    lines: [ { who: "mama", de: "Wasser brauchen wir auch: zwei Flaschen.", es: "También necesitamos agua: dos botellas." } ],
+    task: { type: "fill", who: "leo", q: { de: "Ergänze:", es: "Completa:" },
+      before: "Zwei", after: "Wasser.", answers: ["Flaschen"],
+      hint: "<b>die Flasche</b> → ¿cuál es el plural?",
+      explain: "<b>die Flasche</b> → plural <b>die Flaschen</b>. Con dos o más, siempre plural." },
+    effect: { list: { key: "wasser", icon: "💧", label: "2 Flaschen Wasser" } } },
+
+  { scene: "kitchen",
+    lines: [ { who: "mama", de: "Und Brot? Wie viel Brot brauchen wir?", es: "¿Y pan? ¿Cuánto pan necesitamos?" } ],
+    task: { type: "mc", who: "leo", q: { de: "Was sagt Leo?", es: "¿Qué dice Leo?" },
+      options: [ { t: "Wir brauchen ein Brot.", ok: true }, { t: "Wir brauchen einen Brot." }, { t: "Wir brauche ein Brot." } ],
+      hint: "Revisa el género de <b>Brot</b> y la conjugación con <b>wir</b>.",
+      explain: "<b>das Brot</b> es neutro → <b>ein Brot</b> (solo el masculino cambia a <i>einen</i>). Con <b>wir</b>: <b>brauchen</b>." },
+    effect: { list: { key: "brot", icon: "🍞", label: "1 Brot" } } },
+
+  { scene: "kitchen",
+    lines: [ { who: "mama", de: "Für die Soße brauchen wir 500 Gramm Tomaten.", es: "Para la salsa necesitamos 500 gramos de tomates." } ],
+    task: { type: "fill", who: "leo", q: { de: "Leo schreibt die Zahl in Worten:", es: "Leo escribe el número con letras:" },
+      before: "500 =", after: "Gramm Tomaten", answers: ["fünfhundert", "einfünfhundert"],
+      hint: "<b>fünf</b> + <b>hundert</b>, todo en una sola palabra.",
+      explain: "<b>fünfhundert</b> = 500. Los números se escriben en una sola palabra." },
+    effect: { list: { key: "tomate", icon: "🍅", label: "500 g Tomaten" } } },
+
+  { scene: "kitchen",
+    lines: [ { who: "mama", de: "Und den Apfelsaft nicht vergessen!", es: "¡Y no olvides el jugo de manzana!" } ],
+    task: { type: "mc", who: "leo", q: { de: "Leo schreibt:", es: "Leo escribe:" },
+      options: [ { t: "Ja, ich schreibe: eine Flasche Apfelsaft.", ok: true }, { t: "Ja, ich schreibe: eine Flasche von Apfelsaft." }, { t: "Ja, ich schreibe: ein Flasche Apfelsaft." } ],
+      hint: "<b>die Flasche</b> es femenino. ¿Y el <i>von</i>?",
+      explain: "<b>die Flasche</b> es femenino → <b>eine Flasche</b>. Otra vez: sin <b>von</b>." },
+    effect: { list: { key: "saft", icon: "🧃", label: "1 Flasche Apfelsaft" } } },
+
+  { scene: "kitchen",
+    lines: [ { who: "mama", de: "Perfekt! Hier sind zwanzig Euro. Bis gleich!", es: "¡Perfecto! Aquí tienes veinte euros. ¡Hasta ahora!" } ],
+    task: { type: "mc", who: "leo", q: { de: "Wie verabschiedet sich Leo?", es: "¿Cómo se despide Leo?" },
+      options: [ { t: "Tschüss, Mama!", ok: true }, { t: "Auf Wiedersehen, Frau Mama!" }, { t: "Guten Tag, Mama!" } ],
+      hint: "Es su mamá: despedida informal.",
+      explain: "Con la familia se dice <b>Tschüss</b>. <b>Auf Wiedersehen</b> es formal y <b>Guten Tag</b> es un saludo, no una despedida." },
+    effect: { wallet: 20 } },
+
+  /* ---------- LADEN ---------- */
+  { scene: "shop",
+    lines: [ { who: "verk", de: "Guten Tag! Was darf es sein?", es: "¡Buenas tardes! ¿Qué desea?" } ],
+    task: { type: "mc", who: "leo", q: { de: "Leo bestellt die Milch:", es: "Leo pide la leche:" },
+      options: [ { t: "Guten Tag! Ich möchte einen Liter Milch, bitte.", ok: true }, { t: "Hallo! Ich möchte Milch von einen Liter." }, { t: "Guten Tag! Du hast Milch?" } ],
+      hint: "Con la vendedora: trato formal y acusativo después de <b>möchte</b>.",
+      explain: "<b>Ich möchte</b> + acusativo: <b>einen Liter Milch</b>. A la vendedora no se le tutea (<i>du</i>)." },
+    effect: { basket: { key: "milch", icon: "🥛", label: "Milch", price: 1.20 } } },
+
+  { scene: "shop",
+    lines: [ { who: "verk", de: "Bitte schön. Sonst noch etwas?", es: "Aquí tiene. ¿Algo más?" } ],
+    task: { type: "fill", who: "leo", q: { de: "Sag es ganz höflich:", es: "Dilo de forma muy cortés:" },
+      before: "Ja, ich hätte", after: "ein Kilo Äpfel.", answers: ["gern", "gerne"],
+      hint: "<i>Ich hätte ___</i> = quisiera.",
+      explain: "<b>Ich hätte gern …</b> = quisiera… Es igual de correcto que <b>Ich möchte …</b>, y muy cortés." },
+    effect: { basket: { key: "apfel", icon: "🍎", label: "Äpfel", price: 2.80 } } },
+
+  { scene: "shop",
+    lines: [ { who: "verk", de: "Hier, bitte.", es: "Aquí tiene." } ],
+    task: { type: "mc", who: "leo", q: { de: "Leo möchte den Preis der Tomaten wissen:", es: "Leo quiere saber el precio de los tomates:" },
+      options: [ { t: "Was kosten die Tomaten?", ok: true }, { t: "Was kostet die Tomaten?" }, { t: "Wie viel Tomaten kostet?" } ],
+      hint: "<i>die Tomaten</i> es plural.",
+      explain: "Singular: <b>Was kostet der Käse?</b> · Plural: <b>Was kosten die Tomaten?</b>" } },
+
+  { scene: "shop",
+    lines: [ { who: "verk", de: "Die Tomaten kosten zwei Euro fünfzig das Kilo.", es: "Los tomates cuestan dos euros con cincuenta el kilo.", listen: true } ],
+    task: { type: "mc", who: null, q: { de: "Hören: Wie viel kostet ein Kilo Tomaten?", es: "Comprensión auditiva: ¿cuánto cuesta un kilo de tomates?" },
+      options: [ { t: "2,50 €", ok: true }, { t: "2,15 €" }, { t: "5,20 €" } ],
+      hint: "Escucha otra vez: <i>fünfzig</i> o <i>fünfzehn</i>?",
+      explain: "<b>zwei Euro fünfzig</b> = 2,50 €. <b>fünfzig</b> = 50 · <b>fünfzehn</b> = 15." } },
+
+  { scene: "shop",
+    lines: [ { who: "verk", de: "Wie viel möchten Sie?", es: "¿Cuánto quiere?" } ],
+    task: { type: "fill", who: "leo", q: { de: "Ergänze mit dem Verb nehmen:", es: "Completa con el verbo nehmen:" },
+      before: "Ich", after: "500 Gramm, bitte.", answers: ["nehme"],
+      hint: "<b>nehmen</b> con <b>ich</b>.",
+      explain: "<b>ich nehme</b>. <b>nehmen</b> solo es irregular con <i>du</i> y <i>er</i>: <i>du nimmst, er nimmt</i>." },
+    effect: { basket: { key: "tomate", icon: "🍅", label: "Tomaten", price: 1.25 } } },
+
+  { scene: "shop",
+    lines: [
+      { who: "leo", de: "Haben Sie auch Apfelsaft?", es: "¿Tiene también jugo de manzana?" },
+      { who: "verk", de: "Nein, leider nicht. Aber wir haben Orangensaft.", es: "No, lo siento. Pero tenemos jugo de naranja." }
+    ],
+    task: { type: "fill", who: "leo", q: { de: "Ergänze:", es: "Completa:" },
+      before: "Okay, dann nehme ich", after: "Orangensaft.", answers: ["einen"],
+      hint: "<b>der Orangensaft</b> es masculino y es lo que Leo toma (acusativo).",
+      explain: "<b>der Saft</b> → acusativo <b>einen Saft</b>. Fíjate también en el orden: <i>dann</i> está en la posición 1, así que el verbo va en la 2: <b>dann nehme ich</b>." },
+    effect: { basket: { key: "saft", icon: "🧃", label: "Orangensaft", price: 2.50 } } },
+
+  { scene: "shop",
+    lines: [ { who: "verk", de: "Und Brot? Wir haben Vollkornbrot und Weißbrot.", es: "¿Y pan? Tenemos pan integral y pan blanco." } ],
+    task: { type: "mc", who: "leo", q: { de: "Leo möchte lieber Weißbrot:", es: "Leo prefiere el pan blanco:" },
+      options: [ { t: "Ich nehme lieber das Weißbrot.", ok: true }, { t: "Ich lieber das Weißbrot." }, { t: "Ich mag lieber nehme das Weißbrot." } ],
+      hint: "<b>lieber</b> nunca va solo: necesita un verbo.",
+      explain: "<b>lieber</b> (prefiero) funciona como <b>gern</b>: siempre con un verbo → <b>Ich nehme lieber …</b>" },
+    effect: { basket: { key: "brot", icon: "🍞", label: "Weißbrot", price: 3.20 } } },
+
+  { scene: "shop",
+    lines: [ { who: "verk", de: "Gern. Noch etwas?", es: "Con gusto. ¿Algo más?" } ],
+    task: { type: "mc", who: "leo", q: { de: "Was fehlt noch auf der Liste?", es: "¿Qué falta todavía de la lista?" },
+      options: [ { t: "Ja, zwei Flaschen Wasser, bitte.", ok: true }, { t: "Ja, zwei Flasche Wasser, bitte." }, { t: "Ja, zwei Flaschen von Wasser, bitte." } ],
+      hint: "Plural… y sin <i>von</i>.",
+      explain: "<b>zwei Flaschen Wasser</b>: plural y sin <i>von</i>." },
+    effect: { basket: { key: "wasser", icon: "💧", label: "Wasser", price: 1.80 } } },
+
+  { scene: "shop",
+    lines: [ { who: "verk", de: "Sonst noch etwas?", es: "¿Algo más?" } ],
+    task: { type: "fill", who: "leo", q: { de: "Leo hat alles. Ergänze:", es: "Leo ya tiene todo. Completa:" },
+      before: "Nein, danke. Das ist", after: ".", answers: ["alles"],
+      hint: "<i>Eso es todo</i>.",
+      explain: "<b>Das ist alles.</b> = Eso es todo." } },
+
+  { scene: "shop",
+    lines: [ { who: "verk", de: "Das macht zwölf Euro fünfundsiebzig.", es: "Son doce euros con setenta y cinco.", listen: true } ],
+    task: { type: "mc", who: null, q: { de: "Hören: Wie viel muss Leo bezahlen?", es: "Comprensión auditiva: ¿cuánto tiene que pagar Leo?" },
+      options: [ { t: "12,75 €", ok: true }, { t: "21,75 €" }, { t: "12,57 €" } ],
+      hint: "En <i>fünfundsiebzig</i> la unidad va primero.",
+      explain: "<b>zwölf</b> = 12 · <b>fünfundsiebzig</b> = 5 y 70 = 75 → <b>12,75 €</b>." } },
+
+  { scene: "shop",
+    lines: [ { who: "verk", de: "Zahlen Sie bar oder mit Karte?", es: "¿Paga en efectivo o con tarjeta?" } ],
+    task: { type: "mc", who: "leo", q: { de: "Leo hat zwanzig Euro in bar:", es: "Leo tiene veinte euros en efectivo:" },
+      options: [ { t: "Bar, bitte.", ok: true }, { t: "Mit bar, bitte." }, { t: "Mit Karte bar, bitte." } ],
+      hint: "<i>mit</i> va con <i>Karte</i>, pero ¿con <i>bar</i>?",
+      explain: "Se dice <b>bar</b> sin <i>mit</i>, pero <b>mit Karte</b> con <i>mit</i>." },
+    effect: { wallet: 7.25 } },
+
+  { scene: "shop",
+    lines: [ { who: "verk", de: "Zwanzig Euro … und hier ist Ihr Wechselgeld. Schönen Tag noch!", es: "Veinte euros… y aquí tiene su cambio. ¡Que tenga un buen día!" } ],
+    task: { type: "fill", who: null, q: { de: "Rechne: 20,00 € − 12,75 € = ?", es: "Calcula el cambio:" },
+      before: "Leo bekommt", after: "Euro zurück.", answers: ["7,25", "7.25", "sieben fünfundzwanzig", "sieben euro fünfundzwanzig"],
+      hint: "20,00 − 12,75. Escríbelo con cifras (por ejemplo 1,50).",
+      explain: "20,00 − 12,75 = <b>7,25</b> → <i>sieben Euro fünfundzwanzig</i>." } },
+
+  { scene: "shop",
+    lines: [],
+    task: { type: "mc", who: "leo", q: { de: "Leo verabschiedet sich von der Verkäuferin:", es: "Leo se despide de la vendedora:" },
+      options: [ { t: "Danke, auf Wiedersehen!", ok: true }, { t: "Danke, gute Nacht!" }, { t: "Danke, guten Tag!" } ],
+      hint: "Es una persona desconocida y es de día.",
+      explain: "Con desconocidos: <b>Auf Wiedersehen</b>. <b>Gute Nacht</b> solo se dice antes de dormir." } },
+
+  /* ---------- ZU HAUSE ---------- */
+  { scene: "home",
+    lines: [ { who: "mama", de: "Da bist du ja! Hast du alles?", es: "¡Ya llegaste! ¿Tienes todo?" } ],
+    task: { type: "fill", who: "leo", q: { de: "Ergänze:", es: "Completa:" },
+      before: "Ja, aber der Laden hat", after: "Apfelsaft. Ich habe Orangensaft.", answers: ["keinen"],
+      hint: "Masculino, acusativo, negación…",
+      explain: "<b>der Apfelsaft</b> → <b>keinen Apfelsaft</b>. ¡Ya lo dominas!" } },
+
+  { scene: "home",
+    lines: [ { who: "mama", de: "Ach so, kein Problem.", es: "Ah, no hay problema." } ],
+    task: { type: "fill", who: "leo", q: { de: "Ergänze:", es: "Completa:" },
+      before: "Papa trinkt auch", after: "Orangensaft, oder?", answers: ["gern", "gerne"],
+      hint: "A papá <i>le gusta</i> tomarlo.",
+      explain: "Verbo + <b>gern</b>: <b>Papa trinkt gern Orangensaft</b>." } },
+
+  { scene: "home",
+    lines: [ { who: "mama", de: "Ja, stimmt! Danke, Leo, du bist super! Jetzt kochen wir zusammen.", es: "¡Sí, es verdad! Gracias, Leo, ¡eres genial! Ahora cocinamos juntos." } ] }
+];
+
+/* ===================== Zustand ===================== */
+const TASKS = STEPS.filter(s => s.task).length;
+const MAX = TASKS * 10;
+const st = { screen: "start", i: 0, score: 0, list: [], basket: [], wallet: 0,
+             tries: 0, done: false, ok: false, wrong: [], order: null, typed: "", note: "", shown: {} };
+
+const $ = sel => document.querySelector(sel);
+const app = $("#app");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const strip = s => String(s).replace(/<[^>]+>/g, "");
+const money = n => n.toFixed(2).replace(".", ",") + " €";
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function norm(s) {
+  return String(s).toLowerCase().trim()
+    .replace(/€/g, "").replace(/[.!?]+$/, "")
+    .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
+    .replace(/\s+/g, " ").trim();
+}
+
+/* ===================== Sprachausgabe ===================== */
+const canSpeak = "speechSynthesis" in window;
+let VOICES = {}, hasGerman = true, autoAudio = true;
+// Weibliche / männliche deutsche Stimmen (Edge, Chrome, Windows, macOS, iOS, Android)
+const FEM = /katja|amala|seraphina|louisa|elke|gisela|klarissa|maja|tanja|yvonne|anna|petra|helena|hedda|marlene|vicki|ingrid|ingrid|google deutsch|female|frau/i;
+const MAL = /conrad|killian|kasper|florian|ralf|bernd|christoph|stefan|markus|yannick|hans|viktor|martin|jonas|male|mann/i;
+
+function voiceScore(v) {
+  const n = v.name.toLowerCase(); let s = 0;
+  if (/natural|neural/.test(n)) s += 60;            // Edge: „Microsoft Katja Online (Natural)“
+  if (/premium|enhanced|erweitert/.test(n)) s += 45; // macOS / iOS hochwertige Stimmen
+  if (/google/.test(n)) s += 40;                    // Chrome: „Google Deutsch“
+  if (/online/.test(n)) s += 30;
+  if (/de[-_]de/i.test(v.lang)) s += 10;            // Hochdeutsch (Deutschland)
+  return s;
+}
+function pickVoices() {
+  if (!canSpeak) { hasGerman = false; return; }
+  const de = speechSynthesis.getVoices().filter(v => /^de/i.test(v.lang)).sort((a, b) => voiceScore(b) - voiceScore(a));
+  hasGerman = de.length > 0;
+  if (!hasGerman) { VOICES = {}; return; }
+  const fem = de.filter(v => FEM.test(v.name)), mal = de.filter(v => MAL.test(v.name) && !FEM.test(v.name));
+  const best = de[0];
+  VOICES = {
+    mama: fem[0] || best,
+    verk: fem[1] || fem[0] || best,
+    leo:  mal[0] || null,          // ohne Männerstimme: Kinderstimme durch höhere Tonlage
+    best
+  };
+  if (st.screen === "start") render();
+}
+// Jede Figur klingt etwas anders
+function voiceFor(who) {
+  const v = VOICES[who] || VOICES.best || null;
+  let pitch = 1;
+  if (who === "verk") pitch = VOICES.verk === VOICES.mama ? 1.15 : 1.05;
+  if (who === "leo") pitch = VOICES.leo ? 1.15 : 1.4;
+  return { v, pitch };
+}
+function makeUtterance(text, who, slow) {
+  const u = new SpeechSynthesisUtterance(strip(text).replace(/…/g, ","));
+  const { v, pitch } = voiceFor(who || "best");
+  u.lang = (v && v.lang) || "de-DE";
+  if (v) u.voice = v;
+  u.pitch = pitch;
+  u.rate = slow ? 0.8 : 0.9;
+  return u;
+}
+function speak(text, who, slow) {
+  if (!canSpeak) return;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(makeUtterance(text, who, slow));
+}
+// Liest mehrere Zeilen nacheinander vor
+function speakLines(lines) {
+  if (!canSpeak || !lines.length) return;
+  speechSynthesis.cancel();
+  lines.forEach(l => speechSynthesis.speak(makeUtterance(l.de, l.who, l.listen)));
+}
+if (canSpeak) { pickVoices(); speechSynthesis.onvoiceschanged = pickVoices; }
+
+/* ===================== Spielablauf ===================== */
+function startGame() {
+  Object.assign(st, { screen: "game", i: 0, score: 0, list: [], basket: [], wallet: 0 });
+  enterStep();
+}
+function enterStep() {
+  const s = STEPS[st.i];
+  Object.assign(st, { tries: 0, done: !s.task, ok: false, wrong: [], typed: "", note: "", shown: {} });
+  st.order = s.task && s.task.type === "mc" ? shuffle(s.task.options.map((_, k) => k)) : null;
+  render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  const inp = $("#fillInput"); if (inp) inp.focus();
+  // Hörübungen immer automatisch, sonst nur wenn „Auto-Audio“ an ist
+  if (s.lines.some(l => l.listen)) speakLines(s.lines);
+  else if (autoAudio) speakLines(s.lines);
+}
+function next() {
+  st.i++;
+  if (st.i >= STEPS.length) { st.screen = "end"; render(); window.scrollTo({ top: 0 }); return; }
+  enterStep();
+}
+function applyEffect(s) {
+  [].concat(s.effect || []).forEach(e => {
+    if (e.list) st.list.push(e.list);
+    if (e.basket) st.basket.push(e.basket);
+    if ("wallet" in e) st.wallet = e.wallet;
+  });
+}
+function finish(ok) {
+  const s = STEPS[st.i];
+  st.done = true; st.ok = ok;
+  if (ok) st.score += st.tries === 0 ? 10 : 5;
+  applyEffect(s);
+  render();
+}
+function chooseMC(k) {
+  if (st.done) return;
+  const t = STEPS[st.i].task;
+  if (t.options[k].ok) return finish(true);
+  st.wrong.push(k); st.tries++;
+  if (st.tries >= 2) return finish(false);
+  render();
+}
+function checkFill() {
+  if (st.done) return;
+  const t = STEPS[st.i].task;
+  const val = $("#fillInput").value;
+  if (!val.trim()) return;
+  st.typed = val;
+  if (t.answers.some(a => norm(a) === norm(val))) {
+    if (/^[A-ZÄÖÜ]/.test(t.answers[0]) && /^[a-zäöü]/.test(val.trim()))
+      st.note = "Ojo: los sustantivos se escriben con mayúscula → <b>" + esc(t.answers[0]) + "</b>.";
+    return finish(true);
+  }
+  st.tries++;
+  if (st.tries >= 2) return finish(false);
+  render();
+  const inp = $("#fillInput"); if (inp) { inp.value = ""; inp.focus(); }
+}
+
+/* ===================== Darstellung ===================== */
+function bubble(line, idx) {
+  const w = WHO[line.who];
+  const listen = line.listen && canSpeak;
+  const hidden = listen && !st.shown[idx];
+  return `<div class="msg ${w.side === "right" ? "right" : ""}">
+    <div class="av">${w.av}</div>
+    <div class="bub">
+      <div class="name">${w.name}<button class="spk" data-say="${esc(line.de)}" data-who="${line.who}" data-slow="${line.listen ? 1 : ""}" title="Anhören">🔊</button></div>
+      ${listen ? `<div class="listen-badge">🎧 Hören – hör gut zu!</div>
+        <div><button class="reveal" data-say="${esc(line.de)}" data-who="${line.who}" data-slow="1">🔁 Noch einmal hören</button></div>` : ""}
+      <div class="de ${hidden ? "hidden-text" : ""}">${line.de}</div>
+      ${hidden ? `<button class="reveal" data-reveal="${idx}">📝 Text anzeigen</button>` : ""}
+      <div class="es ${hidden ? "hidden-text" : ""}">${line.es}</div>
+    </div></div>`;
+}
+function renderTask(t) {
+  let h = `<div class="task"><div class="q">${t.q.de}<div class="es">${t.q.es}</div></div>`;
+  if (t.type === "mc") {
+    h += `<div class="opts">` + st.order.map(k => {
+      const o = t.options[k];
+      let cls = "opt";
+      if (st.wrong.includes(k)) cls += " wrong";
+      if (st.done && o.ok) cls += " right";
+      const dis = st.done || st.wrong.includes(k) ? "disabled" : "";
+      return `<button class="${cls}" data-opt="${k}" ${dis}>${esc(o.t)}</button>`;
+    }).join("") + `</div>`;
+  } else {
+    if (st.done) {
+      const ans = st.ok ? st.typed.trim() : t.answers[0];
+      h += `<div class="fill">${t.who ? WHO[t.who].av : "✏️"} ${esc(t.before)} <span class="filled ${st.ok ? "" : "sol"}">${esc(ans)}</span> ${esc(t.after)}
+            <button class="spk" data-say="${esc(t.before + " " + (st.ok ? st.typed.trim() : t.answers[0]) + " " + t.after)}" data-who="${t.who || "best"}">🔊</button></div>`;
+    } else {
+      h += `<div class="fill">${t.who ? WHO[t.who].av : "✏️"} ${esc(t.before)}
+            <input id="fillInput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="…">
+            ${esc(t.after)}</div>
+            <div class="row"><button class="btn" id="checkBtn">Prüfen ✓</button>
+            <span class="empty-txt">ä, ö, ü, ß = ae, oe, ue, ss</span></div>`;
+    }
+  }
+  // Rückmeldung
+  if (!st.done && st.tries === 1) {
+    h += `<div class="fb bad"><b class="t">❌ Leider falsch. Versuch es noch einmal!</b>💡 ${t.hint || ""}</div>`;
+  }
+  if (st.done) {
+    if (st.ok) {
+      h += `<div class="fb ok"><b class="t">✅ Richtig! +${st.tries === 0 ? 10 : 5} Punkte</b>${t.explain}</div>`;
+      if (st.note) h += `<div class="fb note">${st.note}</div>`;
+    } else {
+      const sol = t.type === "mc" ? t.options.find(o => o.ok).t : t.answers[0];
+      h += `<div class="fb bad"><b class="t">❌ Die richtige Antwort ist: „${esc(sol)}“</b>${t.explain}</div>`;
+    }
+  }
+  return h + `</div>`;
+}
+function renderSide(scene) {
+  let h = "";
+  if (scene === "kitchen") {
+    h += `<div class="panel"><h4>🗄️ Der Vorratsschrank <small>· la alacena</small></h4><div class="shelf">` +
+      PANTRY.map(p => p ? `<div class="slot">${p.i}<span>${p.l}</span></div>` : `<div class="slot empty">leer</div>`).join("") +
+      `</div></div>`;
+  }
+  h += `<div class="panel"><h4>📝 Einkaufsliste <small>· lista de compras</small></h4><div class="note">`;
+  if (!st.list.length) h += `<div class="empty-txt">Noch leer …</div>`;
+  else h += `<ul>` + st.list.map(it => {
+      const b = st.basket.find(x => x.key === it.key);
+      const swap = b && !it.label.includes(b.label) ? ` → ${b.label}` : "";
+      return `<li class="${b ? "done" : ""} pop">${b ? "✔" : "☐"} ${it.icon} <span class="lbl">${it.label}</span>${swap}</li>`;
+    }).join("") + `</ul>`;
+  h += `</div></div>`;
+  if (scene !== "kitchen") {
+    const sum = st.basket.reduce((a, b) => a + b.price, 0);
+    h += `<div class="panel"><h4>🧺 Der Korb <small>· la canasta</small></h4>`;
+    h += st.basket.length
+      ? `<div class="basket">` + st.basket.map(b => `<span class="item pop">${b.icon} ${b.label} · ${money(b.price)}</span>`).join("") + `</div>
+         <div style="margin-top:8px;font-size:.9rem">Summe: <b>${money(sum)}</b></div>`
+      : `<div class="empty-txt">Noch leer …</div>`;
+    h += `</div>`;
+  }
+  if (st.wallet) h += `<div class="panel"><h4>👛 Geldbeutel <small>· monedero</small></h4><div class="wallet">${money(st.wallet)}</div></div>`;
+  return h;
+}
+function renderGame() {
+  const s = STEPS[st.i];
+  const sc = SCENES[s.scene];
+  let stage = `<h2 class="scene-title">${sc.de} <small>· ${sc.es}</small></h2>`;
+  stage += s.lines.map((l, k) => bubble(l, k)).join("");
+  if (s.tip) stage += `<div class="tip">${s.tip}</div>`;
+  if (s.task) stage += renderTask(s.task);
+  if (st.done) stage += `<div class="next"><button class="btn" id="nextBtn">${st.i === STEPS.length - 1 ? "Zum Ergebnis 🏁" : "Weiter →"}</button></div>`;
+  app.innerHTML = `<div class="game"><section class="stage">${stage}</section><aside class="side">${renderSide(s.scene)}</aside></div>`;
+}
+function renderStart() {
+  app.innerHTML = `<div class="hero">
+    <div class="big-emoji">👦🛒</div>
+    <h1>Leo kauft ein</h1>
+    <div class="sub">Ein Lernspiel für Deutsch A1 · Thema: <b>Einkaufen</b></div>
+    <div class="card">
+      <h3>So geht's <span class="es" style="display:inline">· Cómo se juega</span></h3>
+      <ul>
+        <li>Leos Mama kocht heute. Leo schaut in den <b>Vorratsschrank</b>, schreibt eine <b>Einkaufsliste</b> und kauft im <b>Laden</b> ein.
+          <div class="es" style="display:block">La mamá de Leo cocina hoy. Leo revisa la alacena, escribe una lista de compras y compra en la tienda.</div></li>
+        <li>Wähle die richtige Antwort oder schreib das fehlende Wort.
+          <div class="es" style="display:block">Elige la respuesta correcta o escribe la palabra que falta.</div></li>
+        <li>Richtig beim 1. Versuch: <b>10 Punkte</b> · beim 2. Versuch: <b>5 Punkte</b>.</li>
+        <li>🔊 = anhören · 🎧 = Hörübung · 🇪🇸 = Übersetzung</li>
+        <li>ä, ö, ü, ß kannst du auch als <b>ae, oe, ue, ss</b> schreiben.</li>
+      </ul>
+    </div>
+    ${voiceInfo()}
+    <div style="margin-top:22px"><button class="btn" id="startBtn">Spiel starten ▶</button></div>
+    <div class="credit">Projekt von Paola Ríos · Deutsch A1.1</div>
+  </div>`;
+}
+function voiceInfo() {
+  if (!canSpeak || !hasGerman) return `<div class="tip" style="text-align:left">⚠️ Este navegador no tiene una voz en alemán instalada, así que el audio no sonará bien.
+    Para la mejor voz usa <b>Microsoft Edge</b> o <b>Google Chrome</b> en computador.</div>`;
+  const n = VOICES.best ? VOICES.best.name : "";
+  return `<div class="tip" style="text-align:left">🔊 Stimme: <b>${esc(n)}</b>
+    <button class="reveal" data-say="Hallo! Ich bin Leo. Heute kaufe ich ein." data-who="leo">▶ Probe hören</button>
+    <div class="es" style="display:block">La mejor voz es la de <b>Microsoft Edge</b> (voces “Natural”). En Chrome se usa “Google Deutsch”.</div></div>`;
+}
+function renderEnd() {
+  const pct = Math.round(st.score / MAX * 100);
+  const stars = pct >= 90 ? 3 : pct >= 70 ? 2 : 1;
+  const msg = pct >= 90 ? "Ausgezeichnet! Du kannst super einkaufen." : pct >= 70 ? "Sehr gut! Noch ein bisschen üben." : "Gut gemacht! Spiel noch einmal und üb weiter.";
+  app.innerHTML = `<div class="hero">
+    <div class="big-emoji">🍝🎉</div>
+    <h1>Fertig!</h1>
+    <div class="stars">${"⭐".repeat(stars)}${"☆".repeat(3 - stars)}</div>
+    <p style="font-size:1.2rem"><b>${st.score} / ${MAX} Punkte</b> (${pct} %)</p>
+    <p>${msg}</p>
+    <div class="card">
+      <h3>📚 Grammatik in diesem Spiel</h3>
+      <ul>
+        <li><b>haben / brauchen</b> + Akkusativ: <i>Wir brauchen einen Liter Milch.</i></li>
+        <li><b>kein / keine / keinen</b>: <i>kein Brot · keine Milch · keinen Saft</i></li>
+        <li>Akkusativ maskulin: <i>einen Liter, einen Orangensaft</i></li>
+        <li>Mengen ohne „von“: <i>ein Kilo Äpfel, zwei Flaschen Wasser</i></li>
+        <li><b>Was kostet</b> der Käse? · <b>Was kosten</b> die Tomaten?</li>
+        <li><b>Ich möchte …</b> / <b>Ich hätte gern …</b></li>
+        <li><b>gern</b> und <b>lieber</b> immer mit Verb: <i>Ich nehme lieber das Weißbrot.</i></li>
+        <li>Zahlen und Preise: <i>zwölf Euro fünfundsiebzig</i></li>
+        <li><b>bar</b> / <b>mit Karte</b> zahlen · Tschüss / Auf Wiedersehen</li>
+      </ul>
+    </div>
+    <div style="margin-top:22px"><button class="btn" id="startBtn">Noch einmal spielen ↺</button></div>
+    <div class="credit">Projekt von Paola Ríos · Deutsch A1.1</div>
+  </div>`;
+}
+function render() {
+  if (st.screen === "start") renderStart();
+  else if (st.screen === "end") renderEnd();
+  else renderGame();
+  $("#score").textContent = `⭐ ${st.score} Punkte`;
+  const p = st.screen === "start" ? 0 : st.screen === "end" ? 100 : (st.i / STEPS.length) * 100;
+  $("#bar").style.width = p + "%";
+}
+
+/* ===================== Ereignisse ===================== */
+app.addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.id === "startBtn") return startGame();
+  if (b.id === "nextBtn") return next();
+  if (b.id === "checkBtn") return checkFill();
+  if (b.dataset.opt !== undefined) return chooseMC(+b.dataset.opt);
+  if (b.dataset.say !== undefined) return speak(b.dataset.say, b.dataset.who, !!b.dataset.slow);
+  if (b.dataset.reveal !== undefined) { st.shown[b.dataset.reveal] = true; render(); }
+});
+app.addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.id === "fillInput") { e.preventDefault(); checkFill(); }
+});
+$("#audioBtn").addEventListener("click", () => {
+  autoAudio = !autoAudio;
+  $("#audioBtn").classList.toggle("on", autoAudio);
+  if (!autoAudio && canSpeak) speechSynthesis.cancel();
+});
+$("#esBtn").addEventListener("click", () => {
+  document.body.classList.toggle("show-es");
+  $("#esBtn").classList.toggle("on");
+});
+
+render();
+</script>
+</body>
+</html>
