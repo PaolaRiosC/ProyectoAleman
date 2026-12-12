@@ -152,7 +152,7 @@ const STEPS = [
     task: { type: "mc", who: "leo", q: { de: "Was antwortet Leo?", es: "¿Qué responde Leo?" },
       options: [ { t: "Ja, gern, Mama!", ok: true }, { t: "Ja, ich gern gehe einkaufen." }, { t: "Ja, gern mache ich gehen." } ],
       hint: "Busca la respuesta corta y natural. Recuerda: el verbo va en la posición 2.",
-      explain: "<b>gern</b> = con gusto. En <i>Ich gern gehe…</i> el verbo no está en la posición 2 (lo correcto es <i>Ich gehe gern einkaufen</i>). La tercera opción tiene dos verbos conjugados." } },
+      explain: "<b>gern</b> = con gusto. En <i>Ich gern gehe…</i> el verbo no está en la posición 2 (lo correcto es <i>Ich gehe gern einkaufen</i>). En <i>Ja, gern mache ich gehen</i> hay dos verbos conjugados." } },
 
   { scene: "kitchen",
     lines: [ { who: "mama", de: "Super, danke! Schau bitte zuerst in den Vorratsschrank: Was haben wir und was brauchen wir?", es: "¡Súper, gracias! Primero mira en la alacena: ¿qué tenemos y qué necesitamos?" } ],
@@ -380,6 +380,9 @@ const STEPS = [
     lines: [ { who: "mama", de: "Ja, stimmt! Danke, Leo, du bist super! Jetzt kochen wir zusammen.", es: "¡Sí, es verdad! Gracias, Leo, ¡eres genial! Ahora cocinamos juntos." } ] }
 ];
 
+/* Aufnahmen: audio/01.m4a, audio/02.m4a … in der Reihenfolge der Dialogzeilen */
+(() => { let n = 0; STEPS.forEach(s => s.lines.forEach(l => { n++; l.audio = "audio/" + String(n).padStart(2, "0") + ".m4a"; })); })();
+
 /* ===================== Zustand ===================== */
 const TASKS = STEPS.filter(s => s.task).length;
 const MAX = TASKS * 10;
@@ -447,17 +450,40 @@ function makeUtterance(text, who, slow) {
   u.rate = slow ? 0.8 : 0.9;
   return u;
 }
-function speak(text, who, slow) {
-  if (!canSpeak) return;
-  speechSynthesis.cancel();
-  speechSynthesis.speak(makeUtterance(text, who, slow));
+let currentAudio = null, playToken = 0;
+function stopAll() {
+  playToken++;
+  if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+  if (canSpeak) speechSynthesis.cancel();
 }
-// Liest mehrere Zeilen nacheinander vor
-function speakLines(lines) {
-  if (!canSpeak || !lines.length) return;
-  speechSynthesis.cancel();
-  lines.forEach(l => speechSynthesis.speak(makeUtterance(l.de, l.who, l.listen)));
+function ttsLine(l) {
+  return new Promise(res => {
+    if (!canSpeak) return res();
+    const u = makeUtterance(l.de, l.who, l.listen);
+    u.onend = u.onerror = () => res();
+    speechSynthesis.speak(u);
+  });
 }
+// Spielt die Aufnahme; fehlt sie, spricht die Browserstimme
+function playLine(l, token) {
+  if (token !== playToken) return Promise.resolve();
+  if (!l.audio) return ttsLine(l);
+  return new Promise(res => {
+    const a = new Audio(l.audio);
+    currentAudio = a;
+    let fell = false;
+    const fallback = () => { if (fell) return; fell = true; if (token === playToken) ttsLine(l).then(res); else res(); };
+    a.onended = () => res();
+    a.onerror = fallback;
+    a.play().catch(fallback);
+  });
+}
+async function speakLines(lines) {
+  stopAll();
+  const t = playToken;
+  for (const l of lines) { if (t !== playToken) return; await playLine(l, t); }
+}
+function speak(text, who, slow) { speakLines([{ de: text, who, listen: slow }]); }
 if (canSpeak) { pickVoices(); speechSynthesis.onvoiceschanged = pickVoices; }
 
 /* ===================== Spielablauf ===================== */
@@ -478,6 +504,7 @@ function enterStep() {
 }
 function next() {
   st.i++;
+  stopAll();
   if (st.i >= STEPS.length) { st.screen = "end"; render(); window.scrollTo({ top: 0 }); return; }
   enterStep();
 }
@@ -528,9 +555,9 @@ function bubble(line, idx) {
   return `<div class="msg ${w.side === "right" ? "right" : ""}">
     <div class="av">${w.av}</div>
     <div class="bub">
-      <div class="name">${w.name}<button class="spk" data-say="${esc(line.de)}" data-who="${line.who}" data-slow="${line.listen ? 1 : ""}" title="Anhören">🔊</button></div>
+      <div class="name">${w.name}<button class="spk" data-line="${idx}" title="Anhören">🔊</button></div>
       ${listen ? `<div class="listen-badge">🎧 Hören – hör gut zu!</div>
-        <div><button class="reveal" data-say="${esc(line.de)}" data-who="${line.who}" data-slow="1">🔁 Noch einmal hören</button></div>` : ""}
+        <div><button class="reveal" data-line="${idx}">🔁 Noch einmal hören</button></div>` : ""}
       <div class="de ${hidden ? "hidden-text" : ""}">${line.de}</div>
       ${hidden ? `<button class="reveal" data-reveal="${idx}">📝 Text anzeigen</button>` : ""}
       <div class="es ${hidden ? "hidden-text" : ""}">${line.es}</div>
@@ -635,12 +662,8 @@ function renderStart() {
   </div>`;
 }
 function voiceInfo() {
-  if (!canSpeak || !hasGerman) return `<div class="tip" style="text-align:left">⚠️ Este navegador no tiene una voz en alemán instalada, así que el audio no sonará bien.
-    Para la mejor voz usa <b>Microsoft Edge</b> o <b>Google Chrome</b> en computador.</div>`;
-  const n = VOICES.best ? VOICES.best.name : "";
-  return `<div class="tip" style="text-align:left">🔊 Stimme: <b>${esc(n)}</b>
-    <button class="reveal" data-say="Hallo! Ich bin Leo. Heute kaufe ich ein." data-who="leo">▶ Probe hören</button>
-    <div class="es" style="display:block">La mejor voz es la de <b>Microsoft Edge</b> (voces “Natural”). En Chrome se usa “Google Deutsch”.</div></div>`;
+  return `<div class="tip" style="text-align:left">🎙️ Alle Dialoge mit echten Aufnahmen. Mach den Ton an!
+    <div class="es" style="display:block">Todos los diálogos tienen audio grabado. ¡Sube el volumen!</div></div>`;
 }
 function renderEnd() {
   const pct = Math.round(st.score / MAX * 100);
@@ -687,6 +710,7 @@ app.addEventListener("click", e => {
   if (b.id === "nextBtn") return next();
   if (b.id === "checkBtn") return checkFill();
   if (b.dataset.opt !== undefined) return chooseMC(+b.dataset.opt);
+  if (b.dataset.line !== undefined) return speakLines([STEPS[st.i].lines[+b.dataset.line]]);
   if (b.dataset.say !== undefined) return speak(b.dataset.say, b.dataset.who, !!b.dataset.slow);
   if (b.dataset.reveal !== undefined) { st.shown[b.dataset.reveal] = true; render(); }
 });
@@ -696,7 +720,7 @@ app.addEventListener("keydown", e => {
 $("#audioBtn").addEventListener("click", () => {
   autoAudio = !autoAudio;
   $("#audioBtn").classList.toggle("on", autoAudio);
-  if (!autoAudio && canSpeak) speechSynthesis.cancel();
+  if (!autoAudio) stopAll();
 });
 $("#esBtn").addEventListener("click", () => {
   document.body.classList.toggle("show-es");
