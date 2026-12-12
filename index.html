@@ -381,7 +381,7 @@ const STEPS = [
 ];
 
 /* Aufnahmen: audio/01.m4a, audio/02.m4a … in der Reihenfolge der Dialogzeilen */
-(() => { let n = 0; STEPS.forEach(s => s.lines.forEach(l => { n++; l.audio = "audio/" + String(n).padStart(2, "0") + ".m4a"; })); })();
+(() => { let n = 0; STEPS.forEach(s => s.lines.forEach(l => { n++; l.audio = String(n).padStart(2, "0") + ".m4a"; })); })();
 
 /* ===================== Zustand ===================== */
 const TASKS = STEPS.filter(s => s.task).length;
